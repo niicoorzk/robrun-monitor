@@ -3,6 +3,7 @@ import os, json, urllib.request
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 BASE = "https://metaforge.app" + "/api/rob-run/servers"
 STATE_FILE = "seen_servers.json"
+ROL_ID = "1581777848946139341"
 
 MODOS = [
     ("first-timers", "🟢 NOVATOS", 5763719),   # Verde
@@ -48,7 +49,10 @@ if seen and 0 < len(new_servers) <= 15:
             ]
         })
         
-    msg = {"embeds": embeds}
+    msg = {
+        "content": f"<@&{ROL_ID}>",
+        "embeds": embeds
+    }
     post_req = urllib.request.Request(
         WEBHOOK_URL,
         data=json.dumps(msg).encode(),
