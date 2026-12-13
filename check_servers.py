@@ -1,7 +1,7 @@
 import os, json, urllib.request
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
-API_URL = "https://metaforge.app/api/rob-run/servers"
+API_URL = "https://metaforge.app"
 STATE_FILE = "seen_servers.json"
 
 req = urllib.request.Request(API_URL, headers={"User-Agent": "RobRunMonitor/1.0"})
@@ -22,17 +22,21 @@ current_ids = set()
 for s in servers:
     sid = str(s.get("id") or s.get("name"))
     current_ids.add(sid)
-    if sid not in seen:
+    
+    # Filtra solo los servidores de North America (region 'na' o prefijo 'US')
+    region = str(s.get("region", "")).lower()
+    if sid not in seen and (region in ("na", "us", "north america") or "us" in sid.lower()):
         new_servers.append(s)
 
 if seen and new_servers:
     for s in new_servers:
+        nombre = s.get("name", "Sin nombre")
+        poblacion = s.get("population", "Low")
         msg = {
-            "content": f"🚨 **¡Nuevo servidor abierto en ROB RUN!**\n"
-                       f"**Servidor:** {s.get('name', sid)}\n"
-                       f"**Región:** {s.get('region', 'N/A')}\n"
-                       f"**Jugadores:** {s.get('players', '0')}/{s.get('maxPlayers', '?')}\n"
-                       f"**Datos:** `{json.dumps(s)[:200]}`"
+            "content": f"🚨 **¡Nuevo servidor abierto en North America (ROB RUN)!**\n"
+                       f"**ID:** `US {s.get('id', '')}`\n"
+                       f"**Nombre:** {nombre}\n"
+                       f"**Población:** {poblacion}"
         }
         post_req = urllib.request.Request(
             WEBHOOK_URL,
