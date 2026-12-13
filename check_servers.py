@@ -1,14 +1,13 @@
 import os, json, urllib.request
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
-API_URL = "https://metaforge.app/api/rob-run/servers?region=na"
+BASE = "https://metaforge.app/api/rob-run/servers"
 STATE_FILE = "seen_servers.json"
 
-req = urllib.request.Request(API_URL, headers={"User-Agent": "RobRunMonitor/1.0"})
-with urllib.request.urlopen(req) as res:
-    data = json.loads(res.read().decode())
-
-servers = data if isinstance(data, list) else data.get("servers", data.get("data", []))
+MODOS = [
+    ("first-timers", "Novatos"),
+    ("veterans", "Veteranos")
+]
 
 try:
     with open(STATE_FILE, "r") as f:
@@ -17,24 +16,31 @@ except FileNotFoundError:
     seen = set()
 
 new_servers = []
-current_ids = set()
+current_ids = set(seen)
 
-for s in servers:
-    sid = str(s.get("id") or s.get("name"))
-    current_ids.add(sid)
+for tipo_api, etiqueta in MODOS:
+    url = f"{BASE}?region=na&type={tipo_api}&sort=age&desc=0"
+    req = urllib.request.Request(url, headers={"User-Agent": "RobRunMonitor/1.0"})
+    with urllib.request.urlopen(req) as res:
+        data = json.loads(res.read().decode())
+        
+    servers = data if isinstance(data, list) else data.get("servers", data.get("data", []))
     
-    # Filtra solo los servidores de North America (region 'na' o prefijo 'US')
-    region = str(s.get("region", "")).lower()
-    if sid not in seen and (region in ("na", "us", "north america") or "us" in sid.lower()):
-        new_servers.append(s)
+    for s in servers:
+        sid = f"{tipo_api}_{s.get('id') or s.get('name')}"
+        current_ids.add(sid)
+        if sid not in seen:
+            new_servers.append((etiqueta, s))
 
 if seen and new_servers:
-    for s in new_servers:
+    for etiqueta, s in new_servers:
+        sid_num = s.get("id", "")
         nombre = s.get("name", "Sin nombre")
         poblacion = s.get("population", "Low")
         msg = {
             "content": f"🚨 **¡Nuevo servidor abierto en North America (ROB RUN)!**\n"
-                       f"**ID:** `US {s.get('id', '')}`\n"
+                       f"**Modo:** {etiqueta}\n"
+                       f"**ID:** `US {sid_num}`\n"
                        f"**Nombre:** {nombre}\n"
                        f"**Población:** {poblacion}"
         }
