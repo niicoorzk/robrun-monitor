@@ -5,8 +5,8 @@ BASE = "https://metaforge.app" + "/api/rob-run/servers"
 STATE_FILE = "seen_servers.json"
 
 MODOS = [
-    ("first-timers", "Novatos"),
-    ("veterans", "Veteranos")
+    ("first-timers", "🟢 NOVATOS", 5763719),   # Verde
+    ("veterans", "🔥 VETERANOS", 15548997)    # Rojo
 ]
 
 try:
@@ -18,7 +18,7 @@ except FileNotFoundError:
 new_servers = []
 current_ids = set(seen)
 
-for tipo_api, etiqueta in MODOS:
+for tipo_api, etiqueta, color in MODOS:
     url = f"{BASE}?region=na&type={tipo_api}&sort=age&desc=0"
     req = urllib.request.Request(url, headers={"User-Agent": "RobRunMonitor/1.0"})
     with urllib.request.urlopen(req) as res:
@@ -30,18 +30,25 @@ for tipo_api, etiqueta in MODOS:
         sid = f"{tipo_api}_{s.get('id') or s.get('name')}"
         current_ids.add(sid)
         if sid not in seen:
-            new_servers.append((etiqueta, s))
+            new_servers.append((etiqueta, color, s))
 
-# Si es la primera carga masiva (más de 15 servers nuevos de golpe), solo guarda en memoria sin spamear
 if seen and 0 < len(new_servers) <= 15:
-    lineas = ["🚨 **¡Nuevos servidores abiertos en North America (ROB RUN)!**\n"]
-    for etiqueta, s in new_servers:
+    embeds = []
+    for etiqueta, color, s in new_servers[:10]:
         sid_num = s.get("id", "")
         nombre = s.get("name", "Sin nombre")
         poblacion = s.get("population", "Low")
-        lineas.append(f"• **[{etiqueta}]** `US {sid_num}` — **{nombre}** (Población: {poblacion})")
+        embeds.append({
+            "title": f"🚨 Nuevo Servidor Abierto — {etiqueta}",
+            "color": color,
+            "fields": [
+                {"name": "🆔 ID", "value": f"`US {sid_num}`", "inline": True},
+                {"name": "🗺️ Nombre", "value": f"**{nombre}**", "inline": True},
+                {"name": "👥 Población", "value": poblacion, "inline": True}
+            ]
+        })
         
-    msg = {"content": "\n".join(lineas)[:1950]}
+    msg = {"embeds": embeds}
     post_req = urllib.request.Request(
         WEBHOOK_URL,
         data=json.dumps(msg).encode(),
@@ -51,4 +58,3 @@ if seen and 0 < len(new_servers) <= 15:
 
 with open(STATE_FILE, "w") as f:
     json.dump(list(current_ids), f)
-
