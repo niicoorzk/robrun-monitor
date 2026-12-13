@@ -1,7 +1,7 @@
 import os, json, urllib.request
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
-API_URL = "https://metaforge.app"
+API_URL = "https://metaforge.app/api/rob-run/servers"
 STATE_FILE = "seen_servers.json"
 
 req = urllib.request.Request(API_URL, headers={"User-Agent": "RobRunMonitor/1.0"})
