@@ -1,7 +1,7 @@
 import os, json, urllib.request
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
-BASE = "https://metaforge.app/api/rob-run/servers"
+BASE = "https://metaforge.app" + "/api/rob-run/servers"
 STATE_FILE = "seen_servers.json"
 
 MODOS = [
@@ -32,24 +32,23 @@ for tipo_api, etiqueta in MODOS:
         if sid not in seen:
             new_servers.append((etiqueta, s))
 
-if seen and new_servers:
+# Si es la primera carga masiva (más de 15 servers nuevos de golpe), solo guarda en memoria sin spamear
+if seen and 0 < len(new_servers) <= 15:
+    lineas = ["🚨 **¡Nuevos servidores abiertos en North America (ROB RUN)!**\n"]
     for etiqueta, s in new_servers:
         sid_num = s.get("id", "")
         nombre = s.get("name", "Sin nombre")
         poblacion = s.get("population", "Low")
-        msg = {
-            "content": f"🚨 **¡Nuevo servidor abierto en North America (ROB RUN)!**\n"
-                       f"**Modo:** {etiqueta}\n"
-                       f"**ID:** `US {sid_num}`\n"
-                       f"**Nombre:** {nombre}\n"
-                       f"**Población:** {poblacion}"
-        }
-        post_req = urllib.request.Request(
-            WEBHOOK_URL,
-            data=json.dumps(msg).encode(),
-            headers={"Content-Type": "application/json", "User-Agent": "RobRunMonitor/1.0"}
-        )
-        urllib.request.urlopen(post_req)
+        lineas.append(f"• **[{etiqueta}]** `US {sid_num}` — **{nombre}** (Población: {poblacion})")
+        
+    msg = {"content": "\n".join(lineas)[:1950]}
+    post_req = urllib.request.Request(
+        WEBHOOK_URL,
+        data=json.dumps(msg).encode(),
+        headers={"Content-Type": "application/json", "User-Agent": "RobRunMonitor/1.0"}
+    )
+    urllib.request.urlopen(post_req)
 
 with open(STATE_FILE, "w") as f:
     json.dump(list(current_ids), f)
+
